@@ -12,7 +12,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: unzip -o NothingCal.zip && cd NothingCal && gradle assembleDebug
+      - run: unzip -o NothingCal*.zip && cd NothingCal && gradle assembleDebug
       - uses: actions/upload-artifact@v5
         with:
           name: NothingCal-apk
