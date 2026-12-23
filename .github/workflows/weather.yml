@@ -25,7 +25,27 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build APK
-        run: gradle -p NothingWeather assembleDebug --stacktrace
+        id: build
+        shell: bash
+        run: |
+          set +e
+          gradle -p NothingWeather assembleDebug --stacktrace --console=plain > build.log 2>&1
+          result=$?
+          if [ "$result" -ne 0 ]; then
+            echo '### Gradle build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 100 build.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            python3 - <<'PY'
+          import re
+          lines=open('build.log', errors='replace').read().splitlines()
+          hits=[x for x in lines if re.search(r'(^e: |^FAILURE:|^\* What went wrong:|^Execution failed|^Could not |error:|^Caused by:|SDK location not found|Android SDK)', x, re.I)]
+          for line in (hits or lines[-15:])[-35:]:
+              line=line.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+              print('::error title=Gradle build diagnostic::'+line[:900])
+          PY
+          fi
+          exit "$result"
       - uses: actions/upload-artifact@v5
         with:
           name: NothingWeather-apk
