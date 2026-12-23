@@ -1,0 +1,48 @@
+name: Nothing Weather APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'NothingWeather/**'
+      - '.github/workflows/weather.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nothing-weather-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        run: gradle -p NothingWeather assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v5
+        with:
+          name: NothingWeather-apk
+          path: NothingWeather/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp NothingWeather/app/build/outputs/apk/debug/app-debug.apk NothingWeather-debug.apk
+          gh release create "weather-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" NothingWeather-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "Nothing Weather 1.0 · build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            --notes "Standalone weather widget. Android 12+. Debug APK for testing. Open-Meteo weather data. Not affiliated with Nothing." \
+            --latest
