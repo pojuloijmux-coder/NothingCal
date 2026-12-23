@@ -12,11 +12,13 @@ import kotlin.math.*
 
 /** Original dot-matrix artwork; no Nothing fonts or brand assets. */
 internal object WeatherArt {
-    private val glyphs = "0123456789-°".zip(listOf(
-        "14,17,19,21,25,17,14", "4,12,4,4,4,4,14", "14,17,1,2,4,8,31", "30,1,1,14,1,1,30",
-        "2,6,10,18,31,2,2", "31,16,16,30,1,1,30", "14,16,16,30,17,17,14", "31,1,2,4,8,8,8",
-        "14,17,17,14,17,17,14", "14,17,17,15,1,1,14", "0,0,0,31,0,0,0", "6,9,9,6,0,0,0"
-    ).map { it.split(',').map(String::toInt) }).toMap()
+    private val glyphs = "0123456789-°".mapIndexed { index, ch ->
+        ch to listOf(
+            "14,17,19,21,25,17,14", "4,12,4,4,4,4,14", "14,17,1,2,4,8,31", "30,1,1,14,1,1,30",
+            "2,6,10,18,31,2,2", "31,16,16,30,1,1,30", "14,16,16,30,17,17,14", "31,1,2,4,8,8,8",
+            "14,17,17,14,17,17,14", "14,17,17,15,1,1,14", "0,0,0,31,0,0,0", "6,9,9,6,0,0,0"
+        )[index].split(',').map { it.toInt() }
+    }.toMap()
     private val white = Color.rgb(242, 240, 235)
     private val muted = Color.rgb(153, 153, 153)
     private val red = Color.rgb(230, 66, 56)
@@ -130,7 +132,7 @@ internal object WeatherArt {
         for (y in 0..12) for (x in 0..12) {
             val dx = x - 6f; val dy = y - 6f
             val r = sqrt(dx * dx + dy * dy)
-            val sun = (r in 2.6f..3.7f) || ((abs(dx) < .6f || abs(dy) < .6f || abs(abs(dx) - abs(dy)) < .5f) && r in 5f..6.6f)
+            val sun = (r >= 2.6f && r <= 3.7f) || ((abs(dx) < .6f || abs(dy) < .6f || abs(abs(dx) - abs(dy)) < .5f) && r >= 5f && r <= 6.6f)
             val moon = r < 4.3f && hypot(dx - 2.3f, dy + 2f) > 4.2f
             val cloudDot = (x in 1..11 && y in 5..7) || ((x - 5f).pow(2) + (y - 4f).pow(2) < 9) ||
                 ((x - 9f).pow(2) + (y - 5f).pow(2) < 6)
