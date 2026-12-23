@@ -1,8 +1,21 @@
 name: APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -12,8 +25,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: unzip -o NothingCal*.zip && cd NothingCal && gradle assembleDebug
+      - name: Build debug APK
+        run: unzip -o NothingCal*.zip && cd NothingCal && gradle assembleDebug
       - uses: actions/upload-artifact@v5
         with:
           name: NothingCal-apk
           path: NothingCal/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish APK in Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp NothingCal/app/build/outputs/apk/debug/app-debug.apk NothingCal-debug.apk
+          TAG="build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" NothingCal-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "NothingCal debug build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            --notes "Automatic debug APK for commit ${GITHUB_SHA}. For testing; not a production release." \
+            --latest
